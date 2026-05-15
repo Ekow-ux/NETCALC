@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NetCalc — Network Subnet Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#020810;--c1:#00ffcc;--c2:#0088ff;--c3:#ff0066;--c4:#ffcc00;
+  --c1d:rgba(0,255,204,0.12);--surface:#040f1e;--surface2:#061428;
+  --border:#0d2a4a;--text:#a0d4f5;--text2:#4a7090;
+  --orb:'Orbitron',monospace;--mono:'Share Tech Mono',monospace;--body:'Exo 2',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;cursor:crosshair}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,204,0.012) 2px,rgba(0,255,204,0.012) 4px);pointer-events:none;z-index:1}
+#bgc{position:fixed;inset:0;z-index:0;pointer-events:none}
+.sweep{position:fixed;top:0;left:-60%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,204,0.035),transparent);pointer-events:none;z-index:2;animation:sw 7s ease-in-out infinite}
+@keyframes sw{0%,100%{left:-60%}50%{left:100%}}
+
+/* ── Boot ── */
+#boot{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-family:var(--mono);font-size:13px;color:var(--c1);animation:bfade .4s 2.4s forwards}
+@keyframes bfade{to{opacity:0;pointer-events:none;visibility:hidden}}
+.bl{opacity:0;letter-spacing:.08em;animation:bapp .08s forwards}
+.bl:nth-child(1){animation-delay:.05s}.bl:nth-child(2){animation-delay:.3s}.bl:nth-child(3){animation-delay:.55s}
+.bl:nth-child(4){animation-delay:.8s}.bl:nth-child(5){animation-delay:1.1s}.bl:nth-child(6){animation-delay:1.5s;color:#fff;font-size:16px;letter-spacing:.15em}
+@keyframes bapp{to{opacity:1}}
+.bbar{width:260px;height:3px;background:#0d2a4a;border-radius:2px;margin-top:10px;opacity:0;animation:bapp .1s .55s forwards;overflow:hidden}
+.bprog{height:100%;width:0;background:var(--c1);box-shadow:0 0 10px var(--c1);animation:bpg 1.6s .55s ease-out forwards}
+@keyframes bpg{to{width:100%}}
+
+/* ── Layout ── */
+.wrap{position:relative;z-index:3;max-width:940px;margin:0 auto;padding:0 1.5rem 6rem}
+
+/* ── HUD corners ── */
+.hud{position:relative;border:1px solid var(--border);border-radius:3px;background:var(--surface)}
+.hud::before,.hud::after,.hud .hb::before,.hud .hb::after{content:'';position:absolute;width:12px;height:12px;border-color:var(--c1);border-style:solid}
+.hud::before{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.hud::after{top:-1px;right:-1px;border-width:2px 2px 0 0}
+.hud .hb::before{bottom:-1px;left:-1px;border-width:0 0 2px 2px}
+.hud .hb::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+.hud.glow{animation:hpulse 3s ease-in-out infinite}
+@keyframes hpulse{0%,100%{box-shadow:0 0 20px rgba(0,255,204,.08)}50%{box-shadow:0 0 50px rgba(0,255,204,.2),inset 0 0 40px rgba(0,255,204,.04)}}
+
+/* ── Header ── */
+header{text-align:center;padding:4rem 0 3rem}
+.logo{display:inline-flex;align-items:center;gap:14px;margin-bottom:1.25rem}
+.hex{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-family:var(--orb);font-size:22px;font-weight:900;color:var(--c1)}
+.hex svg{position:absolute;inset:0;width:100%;height:100%}
+.hex span{position:relative;z-index:1}
+.hring{animation:hspin 10s linear infinite;transform-origin:center}
+@keyframes hspin{to{transform:rotate(360deg)}}
+.htitle{font-family:var(--orb);font-size:clamp(30px,5vw,52px);font-weight:900;color:#fff;text-shadow:0 0 20px var(--c1),0 0 60px rgba(0,255,204,.3);letter-spacing:.08em}
+.htitle .hl{color:var(--c1)}
+
+/* Glitch */
+.glitch{position:relative;animation:gbase 6s infinite}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;inset:0;font-family:inherit;font-size:inherit;font-weight:inherit;letter-spacing:inherit}
+.glitch::before{color:var(--c3);clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%);animation:gtop 6s infinite;left:2px}
+.glitch::after{color:var(--c2);clip-path:polygon(0 60%,100% 60%,100% 80%,0 80%);animation:gbot 6s infinite;left:-2px}
+@keyframes gbase{0%,93%,100%{transform:none}94%{transform:skew(-.5deg)}96%{transform:skew(.5deg)}98%{transform:none}}
+@keyframes gtop{0%,93%,100%{opacity:0}94%{opacity:1;transform:translate(-3px,1px)}96%{opacity:1;transform:translate(2px,-1px)}97%{opacity:0}}
+@keyframes gbot{0%,92%,100%{opacity:0}93%{opacity:1;transform:translate(2px,2px)}95%{opacity:1;transform:translate(-2px,-1px)}97%{opacity:0}}
+
+.sub{font-family:var(--mono);font-size:12px;color:var(--text2);letter-spacing:.22em;margin-top:.5rem}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:1.25rem;font-family:var(--mono);font-size:11px;color:var(--c1);letter-spacing:.12em}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--c1);box-shadow:0 0 8px var(--c1);animation:sblink 1.4s ease-in-out infinite}
+@keyframes sblink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* ── Section heading ── */
+.ph{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:.18em;margin-bottom:10px}
+.ph .pt{color:var(--c1);font-size:13px}
+.sec{margin-bottom:1.5rem}
+
+/* ── Input panel ── */
+.ipanel{padding:1.75rem 2rem}
+.igrid{display:grid;grid-template-columns:1fr 28px 1fr;gap:14px;align-items:end}
+@media(max-width:560px){.igrid{grid-template-columns:1fr}.slsh{display:none}}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:.15em;text-transform:uppercase}
+.fld input{
+  background:rgba(2,8,16,.9);border:1px solid var(--border);border-radius:3px;
+  color:#fff;font-family:var(--mono);font-size:22px;padding:.75rem 1rem;
+  width:100%;outline:none;letter-spacing:.06em;caret-color:var(--c1);
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.fld input::placeholder{color:#0f2540;font-size:18px}
+.fld input:focus{border-color:var(--c1);background:rgba(0,255,204,.025);box-shadow:0 0 0 3px rgba(0,255,204,.07),0 0 24px rgba(0,255,204,.12)}
+.slsh{display:flex;align-items:flex-end;padding-bottom:16px;font-family:var(--orb);font-size:24px;color:var(--text2);justify-content:center}
+
+/* ── Calc button ── */
+.cbtn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;margin-top:1.25rem;background:transparent;
+  border:1px solid var(--c1);border-radius:3px;
+  color:var(--c1);font-family:var(--orb);font-size:12px;font-weight:700;
+  letter-spacing:.22em;text-transform:uppercase;padding:.9rem;cursor:crosshair;
+  position:relative;overflow:hidden;transition:color .2s,box-shadow .2s;
+}
+.cbtn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,204,.18),transparent);transition:left .5s}
+.cbtn:hover{color:#fff;box-shadow:0 0 30px rgba(0,255,204,.25),inset 0 0 20px rgba(0,255,204,.06)}
+.cbtn:hover::before{left:100%}
+.cbtn:active{transform:scale(.98)}
+.arr{animation:apulse 1.6s ease-in-out infinite}
+@keyframes apulse{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+.err{display:none;margin-top:10px;padding:.7rem 1rem;border:1px solid rgba(255,0,102,.35);border-radius:3px;background:rgba(255,0,102,.05);font-family:var(--mono);font-size:12px;color:var(--c3);letter-spacing:.04em}
+.err.on{display:block;animation:fiu .3s}
+@keyframes fiu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── Results ── */
+#res{display:none}
+#res.on{display:block;animation:fiu .4s}
+
+/* ── IP Class ── */
+.cblock{display:flex;align-items:center;gap:1.5rem;padding:1.5rem 2rem;flex-wrap:wrap}
+.radar{position:relative;width:86px;height:86px;flex-shrink:0}
+.rring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(0,255,204,.3);animation:rpulse 2.2s ease-out infinite}
+.rring:nth-child(2){animation-delay:.75s;inset:10px;border-color:rgba(0,255,204,.18)}
+.rring:nth-child(3){animation-delay:1.5s;inset:22px;border-color:rgba(0,255,204,.1)}
+@keyframes rpulse{0%{transform:scale(.5);opacity:0}60%{opacity:1}100%{transform:scale(1.25);opacity:0}}
+.rctr{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--orb);font-size:26px;font-weight:900;color:var(--c1);text-shadow:0 0 20px var(--c1);z-index:1}
+.cinfo .ci-t{font-family:var(--orb);font-size:15px;font-weight:700;color:#fff;margin-bottom:4px}
+.cinfo .ci-r{font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:.05em}
+.cinfo .ci-m{font-family:var(--mono);font-size:11px;color:var(--c1);margin-top:4px}
+.pbadge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;padding:4px 12px;border-radius:2px;border:1px solid;margin-top:8px;letter-spacing:.1em}
+
+/* ── Metrics ── */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:1.25rem}
+.mcard{
+  padding:1.1rem 1.25rem;border:1px solid var(--border);border-radius:3px;
+  background:var(--surface);position:relative;overflow:hidden;
+  transition:border-color .25s,box-shadow .25s;
+  opacity:0;animation:crv .35s forwards;
+}
+.mcard::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--c1),transparent);opacity:0;transition:opacity .25s}
+.mcard:hover{border-color:rgba(0,255,204,.28);box-shadow:0 0 18px rgba(0,255,204,.07)}
+.mcard:hover::before{opacity:1}
+@keyframes crv{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.mcard:nth-child(1){animation-delay:.04s}.mcard:nth-child(2){animation-delay:.08s}
+.mcard:nth-child(3){animation-delay:.12s}.mcard:nth-child(4){animation-delay:.16s}
+.mcard:nth-child(5){animation-delay:.20s}.mcard:nth-child(6){animation-delay:.24s}
+.mcard:nth-child(7){animation-delay:.28s}.mcard:nth-child(8){animation-delay:.32s}
+.ml{font-family:var(--mono);font-size:9px;color:var(--text2);letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px}
+.mv{font-family:var(--mono);font-size:18px;color:#fff;word-break:break-all}
+.mc{color:var(--c1)!important;text-shadow:0 0 14px rgba(0,255,204,.5)}
+.mg{color:#00ff88!important;text-shadow:0 0 12px rgba(0,255,136,.4)}
+.ma{color:var(--c4)!important;text-shadow:0 0 12px rgba(255,204,0,.4)}
+.ca-tl,.ca-br{position:absolute;width:8px;height:8px;border-color:var(--c1);border-style:solid;opacity:.35}
+.ca-tl{top:3px;left:3px;border-width:1px 0 0 1px}
+.ca-br{bottom:3px;right:3px;border-width:0 1px 1px 0}
+
+/* ── Range bar ── */
+.rtrack{height:34px;border-radius:3px;background:rgba(2,8,16,.9);border:1px solid var(--border);display:flex;overflow:hidden;margin:1rem 0 .75rem;position:relative}
+.rtrack::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 19px,rgba(0,255,204,.03) 20px);pointer-events:none}
+.rseg{height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.1em;overflow:hidden;white-space:nowrap;transition:flex .7s cubic-bezier(.4,0,.2,1)}
+.rsn{background:rgba(255,0,102,.18);color:var(--c3);border-right:1px solid rgba(255,0,102,.25);min-width:36px;flex:.02}
+.rsh{background:rgba(0,255,136,.08);color:#00ff88;flex:1}
+.rsb{background:rgba(255,204,0,.13);color:var(--c4);border-left:1px solid rgba(255,204,0,.25);min-width:52px;flex:.02}
+.leg{display:flex;gap:1.5rem;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--text2)}
+.ld{width:6px;height:6px;border-radius:50%}
+
+/* ── Binary ── */
+.bpanel{padding:1.5rem 2rem;overflow-x:auto}
+.brow{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-width:0}
+.blbl{font-family:var(--mono);font-size:9px;color:var(--text2);letter-spacing:.1em;min-width:85px;flex-shrink:0;text-transform:uppercase}
+.bits{display:flex;gap:2px}
+.bit{width:19px;height:23px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:2px;opacity:0;animation:bflip .18s forwards;transform-origin:top}
+.b1{background:rgba(0,255,204,.14);color:var(--c1);border:1px solid rgba(0,255,204,.28)}
+.b0{background:rgba(5,20,38,.8);color:#0f2d45;border:1px solid #080f1a}
+.bm1{background:rgba(0,255,136,.1);color:#00ff88;border:1px solid rgba(0,255,136,.22)}
+.bm0{background:rgba(255,0,102,.08);color:rgba(255,0,102,.4);border:1px solid rgba(255,0,102,.15)}
+.bsp{background:transparent!important;border:none!important;color:var(--text2);width:5px;font-size:9px}
+@keyframes bflip{from{opacity:0;transform:rotateX(90deg)}to{opacity:1;transform:none}}
+
+/* ── Notations ── */
+.ntable{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px}
+.ntable tr{border-bottom:1px solid #081828;transition:background .15s}
+.ntable tr:last-child{border:none}
+.ntable tr:hover{background:rgba(0,255,204,.025)}
+.ntable td{padding:10px 8px;vertical-align:middle}
+.ntable td:first-child{color:var(--text2);font-size:9px;letter-spacing:.15em;text-transform:uppercase;width:155px}
+.ntable td:last-child{color:#b8d8f0}
+</style>
+</head>
+<body>
+
+<!-- Boot -->
+<div id="boot" aria-hidden="true">
+  <div class="bl">[ NETCALC SYSTEM INIT v4.2 ]</div>
+  <div class="bl">▸ Loading subnet engine ........... OK</div>
+  <div class="bl">▸ Calibrating binary decoder ....... OK</div>
+  <div class="bl">▸ Mounting network modules ......... OK</div>
+  <div class="bl">▸ Initializing particle renderer ... OK</div>
+  <div class="bl">◈ SYSTEM ONLINE</div>
+  <div class="bbar"><div class="bprog"></div></div>
+</div>
+
+<canvas id="bgc"></canvas>
+<div class="sweep" aria-hidden="true"></div>
+
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="hex">
+      <svg viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon class="hring" points="27,2 50,14.5 50,39.5 27,52 4,39.5 4,14.5" stroke="rgba(0,255,204,.45)" stroke-width="1.2" fill="none"/>
+        <polygon points="27,10 44,19.5 44,34.5 27,44 10,34.5 10,19.5" stroke="rgba(0,255,204,.15)" stroke-width="1" fill="none"/>
+      </svg>
+      <span>N</span>
+    </div>
+    <h1 class="htitle"><span class="glitch" data-text="NetCalc">Net<span class="hl">Calc</span></span></h1>
+  </div>
+  <div class="sub">// NETWORK SUBNET ANALYSIS SYSTEM //</div>
+  <div class="status"><div class="sdot"></div>SYSTEM ONLINE &nbsp;·&nbsp; IPV4 ENGINE READY &nbsp;·&nbsp; ZERO DEPENDENCIES</div>
+</header>
+
+<!-- INPUT -->
+<div class="sec">
+  <div class="ph"><span class="pt">▸</span> INPUT_PARAMETERS</div>
+  <div class="hud glow ipanel"><div class="hb">
+    <div class="igrid">
+      <div class="fld">
+        <label>IP Address</label>
+        <input id="ip" type="text" placeholder="192.168.1.0" maxlength="15" spellcheck="false" autocomplete="off"/>
+      </div>
+      <div class="slsh">/</div>
+      <div class="fld">
+        <label>CIDR or subnet mask</label>
+        <input id="mask" type="text" placeholder="24" maxlength="15" spellcheck="false" autocomplete="off"/>
+      </div>
+    </div>
+    <div id="err" class="err">⚠ INVALID INPUT — Enter a valid IPv4 address and CIDR (0–32) or dotted-decimal mask.</div>
+    <button class="cbtn" onclick="run()">
+      <span>▶ ANALYZE SUBNET</span>
+      <span class="arr">→</span>
+    </button>
+  </div></div>
+</div>
+
+<!-- RESULTS -->
+<div id="res">
+
+  <!-- IP Class -->
+  <div class="sec">
+    <div class="ph"><span class="pt">▸</span> IP_CLASS_IDENTIFICATION</div>
+    <div class="hud cblock"><div class="hb">
+      <div class="radar">
+        <div class="rring"></div><div class="rring"></div><div class="rring"></div>
+        <div class="rctr" id="clsl">A</div>
+      </div>
+      <div class="cinfo">
+        <div class="ci-t" id="clst">Class A Address</div>
+        <div class="ci-r" id="clsr">1.0.0.0 – 126.255.255.255</div>
+        <div class="ci-m" id="clsm">Default mask: 255.0.0.0 (/8)</div>
+        <div class="pbadge" id="pb">● PRIVATE — RFC 1918</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="sec">
+    <div class="ph"><span class="pt">▸</span> SUBNET_METRICS</div>
+    <div class="mgrid" id="mg"></div>
+  </div>
+
+  <!-- Range bar -->
+  <div class="sec">
+    <div class="ph"><span class="pt">▸</span> ADDRESS_SPACE_VISUALIZER</div>
+    <div class="hud" style="padding:1.4rem 2rem;margin-bottom:0"><div class="hb">
+      <div class="rtrack">
+        <div class="rseg rsn" id="sn">NETWORK</div>
+        <div class="rseg rsh" id="sh">USABLE HOSTS</div>
+        <div class="rseg rsb" id="sb">BROADCAST</div>
+      </div>
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:var(--c3)"></div>Network</div>
+        <div class="li"><div class="ld" style="background:#00ff88"></div>Usable range</div>
+        <div class="li"><div class="ld" style="background:var(--c4)"></div>Broadcast</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Binary -->
+  <div class="sec" style="margin-top:1.25rem">
+    <div class="ph"><span class="pt">▸</span> BINARY_DECODER</div>
+    <div class="hud bpanel"><div class="hb" id="binr"></div></div>
+  </div>
+
+  <!-- Notations -->
+  <div class="sec">
+    <div class="ph"><span class="pt">▸</span> ALL_NOTATIONS</div>
+    <div class="hud" style="padding:1.4rem 2rem"><div class="hb">
+      <table class="ntable" id="nt"></table>
+    </div></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+/* ── Particle Network Canvas ── */
+(()=>{
+  const c=document.getElementById('bgc'),ctx=c.getContext('2d');
+  let W,H;const N=75,MD=145;
+  const pts=[];
+  let mx=-999,my=-999;
+  const resize=()=>{W=c.width=window.innerWidth;H=c.height=window.innerHeight};
+  resize();window.addEventListener('resize',resize);
+  for(let i=0;i<N;i++)pts.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,r:Math.random()*1.4+.5});
+  window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+  const draw=()=>{
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      const dx=p.x-mx,dy=p.y-my,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<110){const f=.28*(110-d)/110;p.vx+=f*dx/d;p.vy+=f*dy/d}
+      p.vx*=.994;p.vy*=.994;
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+    });
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<MD){
+        ctx.beginPath();
+        ctx.strokeStyle=`rgba(0,255,204,${(1-d/MD)*.3})`;
+        ctx.lineWidth=.7;
+        ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();
+      }
+    }
+    pts.forEach(p=>{
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,255,204,.75)';ctx.shadowColor='rgba(0,255,204,.9)';ctx.shadowBlur=8;
+      ctx.fill();ctx.shadowBlur=0;
+    });
+    requestAnimationFrame(draw);
+  };
+  draw();
+})();
+
+/* ── Subnet Logic ── */
+const i2ip=(n)=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+const ip2i=(ip)=>{
+  const p=ip.split('.').map(Number);
+  if(p.length!==4||p.some(x=>isNaN(x)||x<0||x>255))return null;
+  return((p[0]<<24)|(p[1]<<16)|(p[2]<<8)|p[3])>>>0;
+};
+const cidr2m=(c)=>c===0?0:(~0<<(32-c))>>>0;
+const m2cidr=(m)=>{let n=m,c=0;while(n&0x80000000){c++;n=(n<<1)>>>0}return c};
+const bin32=(n)=>(n>>>0).toString(2).padStart(32,'0');
+
+const getClass=(f)=>{
+  if(f>=1&&f<=126)return{l:'A',range:'1.0.0.0 – 126.255.255.255',def:'255.0.0.0 (/8)'};
+  if(f===127)return{l:'L',range:'127.0.0.0 – 127.255.255.255',def:'Loopback'};
+  if(f>=128&&f<=191)return{l:'B',range:'128.0.0.0 – 191.255.255.255',def:'255.255.0.0 (/16)'};
+  if(f>=192&&f<=223)return{l:'C',range:'192.0.0.0 – 223.255.255.255',def:'255.255.255.0 (/24)'};
+  if(f>=224&&f<=239)return{l:'D',range:'224.0.0.0 – 239.255.255.255',def:'Multicast'};
+  return{l:'E',range:'240.0.0.0 – 255.255.255.255',def:'Research'};
+};
+const isPriv=(n)=>[[ip2i('10.0.0.0'),ip2i('10.255.255.255')],[ip2i('172.16.0.0'),ip2i('172.31.255.255')],[ip2i('192.168.0.0'),ip2i('192.168.255.255')]].some(([a,b])=>n>=a&&n<=b);
+
+function counter(el,val,dur=700){
+  const end=parseFloat(val.replace(/,/g,''));
+  if(isNaN(end)||/\./.test(val)){el.textContent=val;return}
+  const s=Date.now();
+  const t=()=>{const p=Math.min(1,(Date.now()-s)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(end*e).toLocaleString();if(p<1)requestAnimationFrame(t)};
+  t();
+}
+
+function binRow(lbl,n,t){
+  const b=bin32(n);
+  let h=`<div class="brow"><div class="blbl">${lbl}</div><div class="bits">`;
+  b.split('').forEach((ch,i)=>{
+    if(i>0&&i%8===0)h+=`<div class="bit bsp" style="animation-delay:${i*11}ms">·</div>`;
+    const cl=ch==='1'?(t==='m'?'bm1':'b1'):(t==='m'?'bm0':'b0');
+    h+=`<div class="bit ${cl}" style="animation-delay:${i*11+40}ms">${ch}</div>`;
+  });
+  return h+'</div></div>';
+}
+
+function run(){
+  const ipRaw=document.getElementById('ip').value.trim();
+  const mRaw=document.getElementById('mask').value.trim();
+  const errEl=document.getElementById('err');
+
+  const ipInt=ip2i(ipRaw);
+  let maskInt,cidr;
+  if(/^\d{1,2}$/.test(mRaw)){cidr=+mRaw;maskInt=cidr2m(cidr)}
+  else if(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(mRaw)){maskInt=ip2i(mRaw);cidr=m2cidr(maskInt)}
+  else if(!mRaw){cidr=24;maskInt=cidr2m(24)}
+  else{maskInt=null}
+
+  if(ipInt===null||maskInt===null||cidr<0||cidr>32){
+    errEl.classList.add('on');
+    document.getElementById('res').classList.remove('on');
+    document.getElementById('res').style.display='none';
+    return;
+  }
+  errEl.classList.remove('on');
+
+  const wildInt=(~maskInt)>>>0;
+  const netInt=(ipInt&maskInt)>>>0;
+  const bcInt=(netInt|wildInt)>>>0;
+  const fhInt=cidr<31?netInt+1:netInt;
+  const lhInt=cidr<31?bcInt-1:bcInt;
+  const tot=Math.pow(2,32-cidr);
+  const use=cidr<=30?tot-2:cidr===31?2:1;
+
+  const netIp=i2ip(netInt),bcIp=i2ip(bcInt),fhIp=i2ip(fhInt),lhIp=i2ip(lhInt);
+  const maskIp=i2ip(maskInt),wildIp=i2ip(wildInt);
+  const fo=+ipRaw.split('.')[0];
+  const cls=getClass(fo);
+  const priv=isPriv(netInt);
+
+  // Class
+  document.getElementById('clsl').textContent=cls.l;
+  document.getElementById('clst').textContent=`Class ${cls.l} Address`;
+  document.getElementById('clsr').textContent=cls.range;
+  document.getElementById('clsm').textContent=`Default mask: ${cls.def}`;
+  const pb=document.getElementById('pb');
+  pb.style.cssText=priv
+    ?'border-color:rgba(255,204,0,.4);color:#ffcc00;background:rgba(255,204,0,.07)'
+    :'border-color:rgba(0,255,136,.4);color:#00ff88;background:rgba(0,255,136,.05)';
+  pb.textContent=priv?'● RFC 1918 — PRIVATE ADDRESS':'◈ PUBLIC ROUTABLE ADDRESS';
+
+  // Metrics
+  const cards=[
+    {l:'Network Address',v:netIp,c:'mc'},
+    {l:'Broadcast Address',v:bcIp,c:'ma'},
+    {l:'First Usable Host',v:fhIp,c:'mg'},
+    {l:'Last Usable Host',v:lhIp,c:'mg'},
+    {l:'Usable Hosts',v:use.toLocaleString(),c:'mg'},
+    {l:'Total Addresses',v:tot.toLocaleString(),c:''},
+    {l:'Subnet Mask',v:maskIp,c:'mc'},
+    {l:'Wildcard Mask',v:wildIp,c:''},
+  ];
+  document.getElementById('mg').innerHTML=cards.map(c=>`
+    <div class="mcard"><div class="ca-tl"></div><div class="ca-br"></div>
+      <div class="ml">${c.l}</div><div class="mv ${c.c}" data-v="${c.v}">${c.v}</div>
+    </div>`).join('');
+  document.querySelectorAll('.mv').forEach(el=>counter(el,el.dataset.v));
+
+  // Range bar
+  const pct=Math.max(6,(use/tot)*100);
+  document.getElementById('sh').style.flex=pct.toFixed(2);
+
+  // Binary
+  document.getElementById('binr').innerHTML=
+    binRow('IP Address',ipInt,'ip')+binRow('Subnet Mask',maskInt,'m')+
+    binRow('Network Addr',netInt,'ip')+binRow('Broadcast',bcInt,'ip');
+
+  // Notations
+  const rows=[
+    ['CIDR',`${netIp}/${cidr}`],['Subnet Mask',maskIp],['Wildcard Mask',wildIp],
+    ['IP Range',`${fhIp} — ${lhIp}`],
+    ['Binary Mask',bin32(maskInt).replace(/(.{8})/g,'$1.').slice(0,-1)],
+    ['Network / CIDR',`${netIp} / ${cidr}`],['Class Range',cls.range],['Default Mask',cls.def],
+  ];
+  document.getElementById('nt').innerHTML=rows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+  const r=document.getElementById('res');
+  r.style.display='block';
+  setTimeout(()=>{r.classList.add('on');r.scrollIntoView({behavior:'smooth',block:'start'})},50);
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+
+document.querySelectorAll('.fld input').forEach(inp=>{
+  inp.addEventListener('focus',()=>{document.querySelector('.ipanel').style.boxShadow='0 0 60px rgba(0,255,204,.18),inset 0 0 40px rgba(0,255,204,.04)'});
+  inp.addEventListener('blur',()=>{document.querySelector('.ipanel').style.boxShadow=''});
+});
+</script>
+</body>
+</html>
